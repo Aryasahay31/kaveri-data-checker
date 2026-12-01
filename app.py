@@ -192,16 +192,16 @@ with tab6:
     st.markdown("---")
     st.markdown("#### Items Requiring Client Input")
     client_actions = [
-        "**BLOCKER — T001 / T002**: Confirm if these are the same transporter (same GSTIN). Merge or deactivate one.",
-        "**BLOCKER — T003**: Verify correct PAN — either update PAN to AAGFH5678K or update GSTIN.",
-        "**BLOCKER — T004**: Provide GSTIN for Deccan Logistics.",
-        "**BLOCKER — T005**: Provide complete 15-character GSTIN (currently 14 chars).",
-        "**WARNING — T006**: Provide correct email address (current: bharat@gmail — missing .com).",
-        "**BLOCKER — R01 / R02**: Clarify which rate applies for Hosur to Chennai Port (Rs 18,500 vs Rs 17,500).",
-        "**BLOCKER — R06**: Provide correct rate for Hosur to Hyderabad (currently Rs 0).",
-        "**BLOCKER — R08**: Add transporter T009 to the master, or correct the code in the rate card.",
-        "**WARNING — R05**: Confirm if the Coimbatore rate will be renewed after Sep 2026.",
-        "**WARNING — R05**: Set a numeric detention cap instead of 'as per actual'.",
+        "**BLOCKER -- T001 / T002**: Confirm if these are the same transporter (same GSTIN). Merge or deactivate one.",
+        "**BLOCKER -- T003**: Verify correct PAN -- either update PAN to AAGFH5678K or update GSTIN.",
+        "**WARNING -- T004**: Provide GSTIN for Deccan Logistics if applicable. Small transporters may be GST-exempt.",
+        "**BLOCKER -- T005**: Provide complete 15-character GSTIN (currently 14 chars).",
+        "**WARNING -- T006**: Provide correct email address (current: bharat@gmail -- missing .com).",
+        "**WARNING -- R01 / R02**: Clarify which rate applies for Hosur to Chennai Port (Rs 18,500 vs Rs 17,500), or confirm if these are different service levels.",
+        "**BLOCKER -- R06**: Provide correct rate for Hosur to Hyderabad (currently Rs 0).",
+        "**BLOCKER -- R08**: Add transporter T009 to the master, or correct the code in the rate card.",
+        "**WARNING -- R05**: Confirm if the Coimbatore rate will be renewed after Sep 2026.",
+        "**WARNING -- R05**: Set a numeric detention cap instead of 'as per actual'.",
     ]
     for action in client_actions:
         st.markdown(f"- {action}")

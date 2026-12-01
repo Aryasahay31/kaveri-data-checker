@@ -15,7 +15,7 @@ def _gstin_valid_format(g: str) -> bool:
 
 
 def _pan_from_gstin(g: str) -> str:
-    """Characters 3–12 of a GSTIN are the PAN."""
+    """Characters 3-12 of a GSTIN are the PAN."""
     return g[2:12] if len(g) >= 12 else ""
 
 
@@ -86,7 +86,7 @@ def validate_transporters(df: pd.DataFrame) -> list[Issue]:
         if row["active"].strip() not in ("Y", "N"):
             issues.append(Issue(
                 ds, rid, "active", "Warning",
-                'Non-standard active flag "{}" — expected Y or N.'.format(row["active"]),
+                'Non-standard active flag "{}" -- expected Y or N.'.format(row["active"]),
                 'Normalise to "Y" or "N".',
                 "Won't break integration but inconsistent flags cause confusion in bulk uploads.",
             ))
@@ -95,10 +95,10 @@ def validate_transporters(df: pd.DataFrame) -> list[Issue]:
         gstin = row["gstin"].strip()
         if is_active and gstin == "":
             issues.append(Issue(
-                ds, rid, "gstin", "Blocker",
+                ds, rid, "gstin", "Warning",
                 "GSTIN is missing for an active transporter.",
-                "Obtain GSTIN from the transporter before go-live.",
-                "GSTIN is mandatory for GST-compliant freight invoicing. Without it, freight bills cannot be processed.",
+                "Obtain GSTIN from the transporter if applicable. Small operators below Rs 20 lakh turnover may be GST-exempt.",
+                "GSTIN is needed for GST-compliant freight invoicing. However, some small transporters legitimately operate without one.",
             ))
         elif gstin != "":
             # 3. GSTIN length
@@ -126,7 +126,7 @@ def validate_transporters(df: pd.DataFrame) -> list[Issue]:
                         ds, rid, "pan / gstin", "Blocker",
                         'PAN "{}" does not match GSTIN characters 3-12 "{}".'.format(pan, gstin_pan),
                         "Verify which is correct with the transporter and update the other.",
-                        "PAN-GSTIN mismatch is a legal compliance issue — invoices will be invalid.",
+                        "PAN-GSTIN mismatch is a legal compliance issue -- invoices will be invalid.",
                     ))
 
         # 5. Phone checks
@@ -228,7 +228,7 @@ def validate_rate_card(df: pd.DataFrame, transporter_df: pd.DataFrame) -> list[I
                 ds, rid, "transporter_code", "Blocker",
                 'Transporter "{}" does not exist in the transporter master.'.format(tc),
                 "Either add {} to the transporter master or correct the code.".format(tc),
-                "Orphan transporter reference — indents cannot be raised against a non-existent transporter.",
+                "Orphan transporter reference -- indents cannot be raised against a non-existent transporter.",
             ))
 
         # 3. Date format inconsistency
@@ -345,13 +345,13 @@ def validate_rate_card(df: pd.DataFrame, transporter_df: pd.DataFrame) -> list[I
                 if ("20" in vt1 and "20" in vt2 and "container" in vt1 and "container" in vt2):
                     r1, r2 = row1["rate_id"], row2["rate_id"]
                     issues.append(Issue(
-                        ds, "{}, {}".format(r1, r2), "duplicate lane", "Blocker",
+                        ds, "{}, {}".format(r1, r2), "duplicate lane", "Warning",
                         "Duplicate rates for same lane ({} -> {}) and transporter ({}): Rs {} vs Rs {}.".format(
                             row1["origin"], row1["destination"], row1["transporter_code"],
                             row1["rate_inr"], row2["rate_inr"]
                         ),
-                        "Confirm which rate is correct and remove the duplicate.",
-                        "Two rates for the same lane+transporter+vehicle means the system cannot determine the correct freight charge.",
+                        "Confirm which rate is correct or if these represent different service levels.",
+                        "Two rates for the same lane+transporter+vehicle may cause confusion during indent creation, but the planner can select the correct one.",
                     ))
 
     return issues
@@ -464,13 +464,13 @@ def map_sap_to_roado(sap: dict) -> tuple[dict, list[dict]]:
         {"RoaDo Field": "destination.pincode", "SAP Source": "PSTLZ", "Conversion": "Direct copy", "Value": mapped["destination"]["pincode"],
          "Status": "OK (required for DOMESTIC, optional for EXPORT)"},
         {"RoaDo Field": "destination.gstin", "SAP Source": "STCD3", "Conversion": "Direct copy", "Value": mapped["destination"]["gstin"] or "(empty)",
-         "Status": "WARN — Empty. OK for EXPORT (foreign buyer), would be BLOCKER for DOMESTIC"},
+         "Status": "WARN -- Empty. OK for EXPORT (foreign buyer), would be BLOCKER for DOMESTIC"},
         {"RoaDo Field": "port_code", "SAP Source": "ROUTE (last segment)", "Conversion": "MAA -> INMAA", "Value": mapped.get("port_code", "N/A"),
-         "Status": "OK (EXPORT only — needs route-to-port mapping table)"},
+         "Status": "OK (EXPORT only -- needs route-to-port mapping table)"},
         {"RoaDo Field": "dispatch_date", "SAP Source": "WADAT", "Conversion": "YYYYMMDD -> YYYY-MM-DD", "Value": mapped["dispatch_date"], "Status": "OK"},
         {"RoaDo Field": "weight_tonnes", "SAP Source": "BRGEW / GEWEI", "Conversion": "KG / 1000 -> tonnes", "Value": str(mapped["weight_tonnes"]), "Status": "OK"},
-        {"RoaDo Field": "vehicle_type", "SAP Source": "— (not sent)", "Conversion": "N/A", "Value": "(empty)",
-         "Status": "WARN — Not in SAP. Planner selects, or derive from weight/route rules"},
+        {"RoaDo Field": "vehicle_type", "SAP Source": "-- (not sent)", "Conversion": "N/A", "Value": "(empty)",
+         "Status": "WARN -- Not in SAP. Planner selects, or derive from weight/route rules"},
         {"RoaDo Field": "customer_po", "SAP Source": "BSTKD", "Conversion": "Direct copy", "Value": mapped["customer_po"], "Status": "OK (optional)"},
         {"RoaDo Field": "lines[].sku", "SAP Source": "MATNR", "Conversion": "Direct copy", "Value": mapped["lines"][0]["sku"] if mapped["lines"] else "", "Status": "OK"},
         {"RoaDo Field": "lines[].qty", "SAP Source": "LFIMG", "Conversion": "String -> integer", "Value": str(mapped["lines"][0]["qty"]) if mapped["lines"] else "", "Status": "OK"},
@@ -505,17 +505,17 @@ def generate_clean_transporter(df: pd.DataFrame) -> pd.DataFrame:
         is_active = row["active"] == "Y"
 
         if is_active and gstin == "":
-            problems.append("GSTIN missing — NEEDS CLIENT INPUT")
+            problems.append("GSTIN missing -- obtain if applicable")
         elif gstin and len(gstin) != 15:
-            problems.append("GSTIN invalid length — NEEDS CLIENT INPUT")
+            problems.append("GSTIN invalid length -- NEEDS CLIENT INPUT")
         elif gstin:
             pan = row["pan"].strip()
             if pan and _pan_from_gstin(gstin) != pan:
-                problems.append("PAN/GSTIN mismatch — NEEDS CLIENT INPUT")
+                problems.append("PAN/GSTIN mismatch -- NEEDS CLIENT INPUT")
 
         email = row["email"].strip()
         if email and not _email_valid(email):
-            problems.append("Invalid email — NEEDS CLIENT INPUT")
+            problems.append("Invalid email -- NEEDS CLIENT INPUT")
 
         if not problems:
             statuses.append("Clean")
