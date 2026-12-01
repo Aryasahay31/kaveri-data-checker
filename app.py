@@ -121,7 +121,7 @@ def show_issues_table(df_to_show):
     if df_to_show.empty:
         st.success("No issues found.")
         return
-    styled = df_to_show.style.applymap(style_severity, subset=["Severity"])
+    styled = df_to_show.style.map(style_severity, subset=["Severity"])
     st.dataframe(styled, use_container_width=True, hide_index=True)
 
 with tab1:
